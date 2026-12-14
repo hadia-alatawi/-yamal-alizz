@@ -43,6 +43,8 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .hero h1 span{background:var(--gg);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{font-size:20px;color:#ece6d6;margin:10px 0 24px}
 .hash{color:var(--mut);font-size:16px;margin:-12px 0 22px}.hash b{color:var(--gold)}
+.loyal{font-family:"Aref Ruqaa",serif;font-size:clamp(19px,4.8vw,24px);color:#fff;margin:-8px 0 22px;padding:10px 18px;border:1.5px solid rgba(226,189,112,.6);border-radius:16px;background:rgba(16,40,40,.5);line-height:1.5}
+.loyal small{display:block;font-family:Tajawal,sans-serif;font-size:14px;font-weight:700;color:var(--gold)}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:560px}
 .three a{display:grid;justify-items:center;gap:6px;padding:16px 6px;border-radius:20px;text-decoration:none;color:var(--ink);background:rgba(16,40,40,.55);border:1.5px solid rgba(226,189,112,.45);font-weight:800}
 .three a svg{color:var(--gold);width:32px;height:32px}
@@ -59,6 +61,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
  <h1>عز يا مال <span>العز</span></h1>
  <p>يا مال العز نردّدها.. وجنودنا تجسّدها</p>
  <span class="hash">ضمن الحملة الوطنية <b>#يامال_العز</b></span>
+ <div class="loyal">وفاءً لأبطالنا.. وولاءً لديننا ثم لمليكنا ووطننا<small>تحت راية خادم الحرمين الشريفين وولي عهده الأمين – حفظهما الله</small></div>
  <nav class="three" aria-label="طرق المشاركة">
   <a href="#join" data-go="c"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg>بطاقة<small>جاهزة</small></a>
   <a href="#join" data-go="m"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>رسالة<small>إلى بطل</small></a>
@@ -168,7 +171,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
   <p class="sub" style="margin-bottom:0">بطاقة أو رسالة، ودعاء.. أكمليهما لتنالي «وسام العز»</p>
   <div class="who">
    <div><label class="fl" for="nm">الاسم</label><input type="text" id="nm" maxlength="30" placeholder="اسمكِ الأول" autocomplete="off"></div>
-   <div><label class="fl" for="gr">الصف</label><select id="gr"><option>الأول متوسط</option><option>الثاني متوسط</option><option selected>الثالث متوسط</option><option>منسوبة المدرسة</option></select></div>
+   <div><label class="fl" for="gr">الصف</label><select id="gr"><option>الأول متوسط</option><option>الثاني متوسط</option><option selected>الثالث متوسط</option><option>منسوبة المدرسة</option><option>ولي أمر طالبة</option><option>ولية أمر طالبة</option></select></div>
   </div>
   <div class="tri" role="tablist" id="tri">
    <button type="button" role="tab" data-k="c" aria-selected="true"><span class="ok"><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg>بطاقة جاهزة</button>
@@ -312,7 +315,8 @@ $('dots').onclick=e=>{const b=e.target.closest('button');if(b)goC(+b.dataset.d)}
 car.onclick=e=>{const b=e.target.closest('.rc');if(b)pick(+b.dataset.c)};
 car.addEventListener('keydown',e=>{if(e.key=='ArrowLeft'){e.preventDefault();goC(card+1)}if(e.key=='ArrowRight'){e.preventDefault();goC(card-1)}});
 let stt;car.addEventListener('scroll',()=>{clearTimeout(stt);stt=setTimeout(()=>{const r=car.getBoundingClientRect(),m=r.left+r.width/2;let best=0,bd=1e9;[...car.children].forEach((c,i)=>{const b=c.getBoundingClientRect(),d=Math.abs(b.left+b.width/2-m);if(d<bd){bd=d;best=i}});if(best!=card)pick(best)},90)});
-const sigTxt=()=>`ابنتك: ${$('nm').value.trim()||'…'} — ${$('gr').value} — تبوك`;
+const who=g=>/أمر/.test(g)?'من '+g:/منسوبة/.test(g)?'من منسوبات المدرسة':'ابنتك';
+const sigTxt=()=>{const g=$('gr').value;return `${who(g)}: ${$('nm').value.trim()||'…'}${/متوسط/.test(g)?' — '+g:''} — تبوك`};
 const upSig=()=>$('sig').textContent=sigTxt();
 $('nm').oninput=upSig;$('gr').onchange=upSig;upSig();
 
@@ -364,7 +368,7 @@ function render(){
  $('board').innerHTML=list.length?list.map(({p,i})=>{
   const sig=`${esc(p.name)}${p.grade?' — '+esc(p.grade):''}`;
   if(p.k=='c')return `<article class="post" id="it${i}">${vc(+p.card,(p.name||'')+(p.grade?' — '+p.grade:''))}</article>`;
-  if(p.k=='m')return `<article class="post" id="it${i}"><div class="pm"><div class="lh" style="display:flex;justify-content:space-between;font-weight:800;color:#1b4a44"><span>رسالة إلى بطل</span><small style="color:#1f8a4c">#يامال_العز</small></div><div class="lines" style="margin-top:8px"><b style="display:block">${esc(p.to||'إلى بطل الوطن..')}</b><p>${esc(p.text)}</p></div><div class="sig" style="font-family:'Aref Ruqaa',serif;font-size:19px;margin-top:6px;color:#1b4a44">ابنتك: ${sig} — تبوك</div></div></article>`;
+  if(p.k=='m')return `<article class="post" id="it${i}"><div class="pm"><div class="lh" style="display:flex;justify-content:space-between;font-weight:800;color:#1b4a44"><span>رسالة إلى بطل</span><small style="color:#1f8a4c">#يامال_العز</small></div><div class="lines" style="margin-top:8px"><b style="display:block">${esc(p.to||'إلى بطل الوطن..')}</b><p>${esc(p.text)}</p></div><div class="sig" style="font-family:'Aref Ruqaa',serif;font-size:19px;margin-top:6px;color:#1b4a44">${who(p.grade||'')}: ${sig} — تبوك</div></div></article>`;
   if(p.k=='d')return `<article class="post" id="it${i}"><div class="pd"><div class="k"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>دعاء لحماة الوطن</div><p>${esc(p.text)}</p><div class="n">${sig}</div></div></article>`;
   if(p.k=='r'&&okImg(p.img))return `<article class="post" id="it${i}"><div class="pr"><img src="${esc(p.img)}" alt="رسمة ${esc(p.topic||'')} من ${esc(p.name)}"><div class="cap"><b>${esc(p.topic||'رسومات العز')}</b><span>${sig}</span></div></div></article>`;
   return '';}).join(''):'<div class="empty">لا توجد مشاركات هنا بعد.</div>';
