@@ -211,7 +211,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
    <img id="prev" alt="معاينة الرسمة">
   </div>
 
-  <p class="note">تُحفظ مشاركتكِ على جهازكِ وتظهر لكِ في اللوحة. لا تضعي صورًا شخصية ولا بيانات تواصل.</p>
+  <p class="note">تظهر مشاركتكِ لزوّار اللوحة باسمكِ الأول وصفّكِ. لا تضعي صورًا شخصية ولا بيانات تواصل.</p>
   <button class="btn gold" id="go" type="submit" disabled><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg><span id="gol">أرسلي بطاقتكِ</span></button>
   <span id="msg" role="status"></span>
   <div class="mine" id="mine"></div>
@@ -400,23 +400,38 @@ $('frm').onsubmit=async e=>{e.preventDefault();if(!db||!uid)return;
  $('go').disabled=false;};
 
 
-/* local storage (GitHub version) */
+/* shared board via Google Sheets */
 let first=true;
 (()=>{
- const KEY='izzLocalV1';uid='me';
- const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){return {}}};
- const subs=[];
- const snap=()=>{const o=read();return{docs:Object.keys(o).map(id=>({id,data:()=>o[id]}))}};
- db={collection:()=>({onSnapshot:(cb)=>{subs.push(cb);cb(snap())}}),
-     doc:p=>({set:async d=>{const o=read();o[p.split('/')[1]]=d;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(_){throw new Error('x')}subs.forEach(f=>f(snap()))}})};
- db.collection('msgs').onSnapshot(s=>{
-  docs={};for(const x of s.docs)docs[x.id]=norm(x.id,x.data());render();
-  $('stat').textContent='مشاركتكِ تُحفظ على جهازكِ';$('dot').classList.add('on');
-  $('go').disabled=false;const me=docs[uid];
-  if(me&&first){first=false;if(!$('nm').value)$('nm').value=me.name;if(me.grade)$('gr').value=me.grade;upSig();
+ const API='https://script.google.com/macros/s/AKfycbz5GADrw0RjCDDNBXXxIVXK-wUAeAeVS8FLjn2o5gSZmmUSxTmuuecdTQzorFUaKGjSyg/exec';
+ const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+ try{uid=localStorage.getItem('izzDev')||'';if(!uid){uid=rid();localStorage.setItem('izzDev',uid)}}catch(_){uid=rid()}
+ let mine={};try{mine=JSON.parse(localStorage.getItem('izzMine')||'{}')}catch(_){}
+ const apply=list=>{
+  const m={};
+  for(const x of list){const id=String(x.id||'');if(!id||!['c','m','d'].includes(x.k))continue;
+   const o=m[id]||(m[id]={name:x.name,grade:x.grade});
+   o[x.k]=x.k=='c'?{card:+x.card||0,t:x.t}:x.k=='m'?{to:x.to||'إلى بطل الوطن..',text:x.text,t:x.t}:{text:x.text,t:x.t};}
+  if(mine&&mine.name){const o=m[uid]||(m[uid]={name:mine.name,grade:mine.grade});for(const k of ['c','m','d'])if(mine[k]&&!o[k])o[k]=mine[k]}
+  docs=m;render();$('go').disabled=false;
+  const me=docs[uid];
+  if(me&&first){first=false;if(!$('nm').value)$('nm').value=me.name||'';if(me.grade)$('gr').value=me.grade;upSig();
    if(me.m){$('mt').value=me.m.text||'';if(me.m.to){to=me.m.to;$('tol').textContent=to;$('to').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t==to))}}
    if(me.d)$('dt').value=me.d.text||'';if(me.c&&CARDS[+me.c.card])pick(+me.c.card);}
- });
+ };
+ let last=[];
+ const load=async()=>{try{const r=await fetch(API,{cache:'no-store'});const j=await r.json();if(j&&j.ok){last=j.list||[];apply(last);
+   $('stat').textContent='لوحة المشاركات متصلة وتتحدّث تلقائيًا';$('dot').classList.add('on')}}
+  catch(_){$('stat').textContent='تعذّر الاتصال بلوحة المشاركات، حاولي لاحقًا.';$('dot').classList.remove('on');if(!Object.keys(docs).length)apply([])}};
+ db={doc:()=>({set:async d=>{
+  const k=tab,b={id:uid,name:d.name,grade:d.grade,k};
+  if(k=='c')b.card=d.c.card;if(k=='m'){b.to=d.m.to;b.text=d.m.text}if(k=='d')b.text=d.d.text;
+  try{await fetch(API,{method:'POST',body:JSON.stringify(b)})}
+  catch(_){await fetch(API,{method:'POST',mode:'no-cors',body:JSON.stringify(b)})}
+  mine=d;try{localStorage.setItem('izzMine',JSON.stringify(d))}catch(_){}
+  apply(last);setTimeout(load,1500);
+ }})};
+ load();setInterval(()=>{if(!document.hidden)load()},20000);
 })();
 }
 </script>
